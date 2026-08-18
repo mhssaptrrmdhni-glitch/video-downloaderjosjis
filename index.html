@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VideoGrab — Video Downloader</title>
+<style>
+body{margin:0;font-family:system-ui;background:#0b1020;color:#fff}
+main{max-width:760px;margin:0 auto;padding:60px 20px}
+.card{background:#151c31;border:1px solid #293454;border-radius:20px;padding:28px;box-shadow:0 20px 60px #0005}
+h1{font-size:42px;margin:0 0 10px}.sub{color:#aeb8d0}
+.row{display:flex;gap:10px;margin-top:25px}.url{flex:1;padding:16px;border-radius:12px;border:1px solid #394564;background:#0e1528;color:#fff}
+button{border:0;border-radius:12px;padding:14px 20px;font-weight:700;cursor:pointer}
+.primary{background:#fff;color:#111}.secondary{background:#26304a;color:#fff}
+#result{margin-top:25px}.item{padding:12px;background:#0e1528;border-radius:10px;margin:8px 0}
+small{color:#9eabc7}.note{margin-top:20px;font-size:13px;color:#8f9bb5}
+</style>
+</head>
+<body>
+<main><div class="card">
+<h1>VideoGrab</h1>
+<div class="sub">Tempel URL media yang memang boleh kamu unduh.</div>
+<form id="form" class="row">
+<input class="url" id="url" placeholder="https://..." required>
+<button class="primary">Cek</button>
+</form>
+<div id="result"></div>
+<div class="note">Tidak membypass DRM, login, paywall, atau mekanisme proteksi platform.</div>
+</div></main>
+<script>
+const form=document.querySelector('#form'), result=document.querySelector('#result');
+form.addEventListener('submit',async e=>{
+ e.preventDefault(); result.textContent='Memeriksa URL...';
+ const fd=new FormData(); fd.append('url',document.querySelector('#url').value);
+ const r=await fetch('/api/info',{method:'POST',body:fd}); const d=await r.json();
+ if(!r.ok){result.innerHTML='<p>❌ '+(d.error||'Gagal')+'</p>';return}
+ let html='<h3>'+escapeHtml(d.title||'Video')+'</h3>';
+ for(const f of (d.formats||[]).slice().reverse()){
+   html+=`<div class="item"><b>${f.height||'?'}p</b> · ${f.ext||''} ${f.has_audio?'· audio':''}
+   <button class="secondary" onclick="dl('${f.format_id}')">Download</button></div>`;
+ }
+ result.innerHTML=html||'<p>Format download tidak tersedia.</p>';
+});
+function dl(id){
+ const fd=new FormData();fd.append('url',document.querySelector('#url').value);fd.append('format_id',id);
+ fetch('/api/download',{method:'POST',body:fd}).then(async r=>{
+   if(!r.ok){alert((await r.json()).error||'Download gagal');return}
+   const b=await r.blob(), a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='video';a.click();
+ });
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+</script>
+</body></html>
